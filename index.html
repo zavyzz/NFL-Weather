@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NFL Game Day Weather</title>
 <link rel="manifest" href="./manifest.json">
-<style>body{font-family:system-ui;background:#111;color:#fff;font-size:18px;padding:16px}
-.card{background:#222;border-radius:8px;padding:16px;margin:10px 0;min-height:110px}
+<style>
+body{font-family:system-ui;background:linear-gradient(180deg,#0a0e1a 0%,#111 100%);color:#fff;font-size:18px;padding:16px;min-height:100vh}
+.card{background:rgba(30,35,50,0.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px;margin:10px 0;min-height:110px;animation:fadeIn 0.4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .bad{border-left:4px solid #f44}
 .warn{border-left:4px solid #fa0}
 .ok{border-left:4px solid #4a4}
@@ -14,8 +16,12 @@
 .ret{border-left:4px solid #88f}
 .canopy{border-left:4px solid #aa8}
 select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;padding:10px 18px;font-size:20px;margin:14px 0}
-.day{color:#888;font-size:16px;margin:20px 0 6px;text-transform:uppercase;letter-spacing:1px}
-.worst{background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;margin:12px 0;font-size:14px;line-height:1.6;word-wrap:break-word}
+.day{color:#888;font-size:16px;margin:20px 0 6px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.day.thu{color:#6af}
+.day.sun{color:#fc3}
+.day.mon{color:#f66}
+.worst{background:rgba(20,20,40,0.8);border:1px solid rgba(255,60,60,0.3);border-radius:12px;padding:14px;margin:14px 0;font-size:14px;line-height:1.6;word-wrap:break-word;animation:glow 2s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 4px rgba(255,60,60,0.1)}to{box-shadow:0 0 16px rgba(255,60,60,0.3)}}
 .worst b{color:#f44;font-size:15px}
 .icon{font-size:28px;float:right}
 .cond{color:#8cf;display:block;margin-top:6px;font-size:16px}
@@ -24,14 +30,19 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 .stats{font-size:16px;display:block;margin-top:4px;word-wrap:break-word}
 .prog{font-size:14px;color:#aaa;display:block;margin-top:8px;line-height:1.8}
 .prog b{color:#ccc}
-h1{font-size:22px}</style>
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+h1{font-size:22px;letter-spacing:-0.5px}
+.updated{font-size:12px;color:#556;margin-top:4px}
+</style>
 </head>
 <body>
 <h1>🏈 NFL Game Day Weather</h1>
+<div class="updated" id="ts"></div>
 <div id="out">Starting</div>
 <script>
 var o=document.getElementById("out");
 var S={"ARI":[33.53,-112.26],"ATL":[33.76,-84.39],"BAL":[39.28,-76.62],"BUF":[42.96,-78.74],"CAR":[35.23,-80.85],"CHI":[41.86,-87.62],"CIN":[39.10,-84.51],"CLE":[41.50,-81.68],"DAL":[32.75,-96.76],"DEN":[39.74,-104.99],"DET":[42.34,-83.05],"GB":[43.07,-89.48],"HOU":[29.76,-95.38],"IND":[39.76,-86.16],"JAX":[30.32,-81.66],"KC":[39.12,-94.52],"LAC":[33.95,-118.34],"LAR":[33.95,-118.34],"MIA":[25.96,-80.24],"MIN":[44.98,-93.26],"NE":[42.09,-71.26],"TEN":[36.17,-86.78],"NYG":[40.81,-74.07],"NYJ":[40.81,-74.07],"PHI":[39.90,-75.25],"PIT":[40.45,-79.99],"SEA":[47.60,-122.33],"SF":[37.40,-121.97],"TB":[27.98,-82.41],"LV":[36.09,-115.18],"WAS":[38.81,-77.07]};
+var TC={"ARI":"#97233F","ATL":"#A71930","BAL":"#241773","BUF":"#00338D","CAR":"#0085CA","CHI":"#C83803","CIN":"#FB4F14","CLE":"#311D00","DAL":"#041E42","DEN":"#FB4F14","DET":"#0076B6","GB":"#203731","HOU":"#03202F","IND":"#002654","JAX":"#006778","KC":"#E31837","LAC":"#0080C6","LAR":"#003594","MIA":"#008E97","MIN":"#4F2683","NE":"#002244","TEN":"#4B92DB","NYG":"#0B2265","NYJ":"#125740","PHI":"#004C54","PIT":"#FFB612","SEA":"#69BE28","SF":"#AA0000","TB":"#D50A0A","LV":"#A55194","WAS":"#5A1414"};
 var INDOOR={"NO":1,"DET":1,"LV":1,"MIN":1};
 var CANOPY={"LAC":1,"LAR":1};
 var RETRACTABLE={"ARI":1,"ATL":1,"DAL":1,"HOU":1,"IND":1};
@@ -51,6 +62,13 @@ if(etH>=22&&curWeek<18)curWeek++;
 sel.value=curWeek;
 sel.onchange=function(){run(parseInt(sel.value));};
 document.body.insertBefore(sel,document.getElementById("out"));
+document.getElementById("ts").textContent="Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+function dayClass(dow){
+if(dow.indexOf("Thu")===0)return"day thu";
+if(dow.indexOf("Sun")===0)return"day sun";
+if(dow.indexOf("Mon")===0)return"day mon";
+return"day";
+}
 function wIcon(t,wd,p,wc){
 if(wc===71||wc===73||wc===75||wc===77||wc===85||wc===86)return"❄️";
 if(wc===66||wc===67)return"🌧❄️";
@@ -178,25 +196,26 @@ var lastDay="";
 for(var i=0;i<upcoming.length;i++){
 var c=upcoming[i];
 if(c.dow!==lastDay){
-h+="<div class='day'>"+c.dow+"</div>";
+h+="<div class='"+dayClass(c.dow)+"'>"+c.dow+"</div>";
 lastDay=c.dow;
 }
+var dot='<span class="dot" style="background:'+(TC[c.h.split(" ").pop()]||"#888")+'"></span>';
 if(c.dome){
-h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor</b> – no weather impact</div>";
+h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor</b> – no weather impact</div>";
 }else if(c.ret&&c.rs==="closed"){
-h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b><br><span class='cond'>"+wCond(c.wc)+" · "+Math.round(c.t)+"°F · "+Math.round(c.wd)+" mph · "+c.p+"%</span></div>";
+h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b><br><span class='cond'>"+wCond(c.wc)+" · "+Math.round(c.t)+"°F · "+Math.round(c.wd)+" mph · "+c.p+"%</span></div>";
 }else if(c.ret&&c.rs==="open"){
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span><span class='roof'>Roof likely open</span></div>";
+h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span><span class='roof'>Roof likely open</span></div>";
 }else if(c.canopy){
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card canopy "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span><span class='canopyNote'>Canopy – rain blocked, wind applies</span></div>";
+h+="<div class='card canopy "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span><span class='canopyNote'>Canopy – rain blocked, wind applies</span></div>";
 }else{
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span></div>";
+h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span></div>";
 }
 }
 o.innerHTML=h;
