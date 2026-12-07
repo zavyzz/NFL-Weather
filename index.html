@@ -8,7 +8,8 @@
 .card{background:#222;border-radius:8px;padding:12px;margin:8px 0}
 .bad{border-left:4px solid #f44}
 .warn{border-left:4px solid #fa0}
-.ok{border-left:4px solid #4a4}</style>
+.ok{border-left:4px solid #4a4}
+select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;padding:8px 16px;font-size:18px;margin:12px 0}</style>
 </head>
 <body>
 <h1>Game Weather</h1>
@@ -16,12 +17,20 @@
 <script>
 var o=document.getElementById("out");
 var S={"ARI":[33.53,-112.26],"ATL":[33.76,-84.39],"BAL":[39.28,-76.62],"BUF":[42.96,-78.74],"CAR":[35.23,-80.85],"CHI":[41.86,-87.62],"CIN":[39.10,-84.51],"CLE":[41.50,-81.68],"DAL":[32.75,-96.76],"DEN":[39.74,-104.99],"DET":[42.34,-83.05],"GB":[43.07,-89.48],"HOU":[29.76,-95.38],"IND":[39.76,-86.16],"JAX":[30.32,-81.66],"KC":[39.12,-94.52],"LAC":[33.76,-118.34],"LAR":[34.06,-118.24],"MIA":[25.96,-80.24],"MIN":[44.98,-93.26],"NE":[42.09,-71.26],"TEN":[36.17,-86.78],"NYG":[40.81,-74.07],"NYJ":[40.75,-73.43],"PHI":[39.90,-75.25],"PIT":[40.45,-79.99],"SEA":[47.60,-122.33],"SF":[37.75,-122.40],"TB":[27.98,-82.41],"LV":[36.09,-115.18],"WAS":[38.81,-77.07]};
-var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2026&seasontype=2&week=14";
-o.textContent="Fetching…";
+var sel=document.createElement("select");
+for(var w=1;w<=18;w++){var o2=document.createElement("option");o2.value=w;o2.textContent="Week "+w;sel.appendChild(o2);}
+sel.value=14;
+sel.onchange=function(){run(parseInt(sel.value));};
+document.body.insertBefore(sel,document.getElementById("out"));
+function run(week){
+o.textContent="Fetching week "+week+"…";
+var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2026&seasontype=2&week="+week;
 fetch(u).then(function(r){return r.json();}).then(function(d){
 var ev=d.events||[];
-o.textContent="Got "+ev.length+" games…";
+if(!ev.length){o.textContent="No games for week "+week;return;}
+o.textContent="Got "+ev.length+" games. Loading weather…";
 var h="";var n=0;
+var today=new Date().toISOString().slice(0,10);
 ev.forEach(function(e){
 var c=e.competitions[0];
 var ht="",at="";
@@ -32,9 +41,11 @@ if(x.homeAway==="away")at=x.team;
 var co=S[ht.abbreviation];
 if(!co){n++;if(n===ev.length)done();return;}
 var ds=new Date(e.date).toISOString().slice(0,10);
-var wu="https://api.open-meteo.com/v1/forecast?latitude="+co[0]+"&longitude="+co[1]+"&hourly=temperature_2m,wind_speed_10m,precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date="+ds+"&end_date="+ds;
+var api=ds<today?"/v1/archive/":"/v1/forecast/";
+var wu="https://api.open-meteo.com"+api+"?latitude="+co[0]+"&longitude="+co[1]+"&hourly=temperature_2m,wind_speed_10m,precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date="+ds+"&end_date="+ds;
 fetch(wu).then(function(r){return r.json();}).then(function(w){
 var hh=w.hourly;
+if(!hh){n++;if(n===ev.length)done();return;}
 var t=hh.temperature_2m[0]||0;
 var wd=hh.wind_speed_10m[0]||0;
 var p=hh.precipitation_probability[0]||0;
@@ -43,16 +54,19 @@ if(t<20)sc+=3;else if(t<30)sc+=2;else if(t<40)sc+=1;
 if(wd>25)sc+=3;else if(wd>15)sc+=2;else if(wd>10)sc+=1;
 if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
 var cl=sc>=5?"bad":sc>=3?"warn":"ok";
-h+="<div class='card "+cl+"'><b>"+ht.displayName+" vs "+at.displayName+"</b><br>"+Math.round(t)+"F, "+Math.round(wd)+" mph, "+p+"% rain</div>";
+var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+h+="<div class='card "+cl+"'><b>"+ht.displayName+" vs "+at.displayName+"</b><br>"+c.venue.fullName+" · "+ko+"<br>"+Math.round(t)+"°F · "+Math.round(wd)+" mph wind · "+p+"% rain</div>";
 n++;if(n===ev.length)done();
 }).catch(function(){n++;if(n===ev.length)done();});
 });
 function done(){
-o.innerHTML="Done. "+n+" games, "+h.length+" chars<br>"+h;
+o.innerHTML=h||"No data loaded";
 }
 }).catch(function(e){
 o.textContent="ERROR: "+e.message;
 });
+}
+run(14);
 </script>
 </body>
 </html>   
