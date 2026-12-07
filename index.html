@@ -6,7 +6,7 @@
 <title>NFL Game Day Weather</title>
 <link rel="manifest" href="./manifest.json">
 <style>body{font-family:system-ui;background:#111;color:#fff;font-size:16px;padding:16px}
-.card{background:#222;border-radius:8px;padding:12px;margin:8px 0}
+.card{background:#222;border-radius:8px;padding:12px;margin:8px 0;min-height:80px}
 .bad{border-left:4px solid #f44}
 .warn{border-left:4px solid #fa0}
 .ok{border-left:4px solid #4a4}
@@ -17,8 +17,9 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 .worst{background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;margin:12px 0}
 .worst b{color:#f44}
 .icon{font-size:24px;float:right}
-.cond{color:#8cf}
-.roof{color:#88f;font-size:14px}</style>
+.cond{color:#8cf;display:block;margin-top:4px}
+.roof{color:#88f;font-size:14px;display:block;margin-top:4px}
+.stats{font-size:14px}</style>
 </head>
 <body>
 <h1>🏈 NFL Game Day Weather</h1>
@@ -58,7 +59,7 @@ return"⛅";
 }
 function wCond(wc){
 var m={0:"Clear",1:"Mostly Clear",2:"Partly Cloudy",3:"Overcast",45:"Fog",48:"Icy Fog",51:"Light Drizzle",53:"Drizzle",55:"Heavy Drizzle",56:"Freezing Drizzle",57:"Freezing Drizzle",61:"Light Rain",63:"Rain",65:"Heavy Rain",66:"Freezing Rain",67:"Freezing Rain",71:"Light Snow",73:"Snow",75:"Heavy Snow",77:"Snow Grains",80:"Light Showers",81:"Showers",82:"Heavy Showers",85:"Snow Showers",86:"Heavy Snow Showers",95:"Thunderstorm",96:"Storm + Hail",99:"Storm + Hail"};
-return m[wc]||"";
+return m[wc]||"Clear";
 }
 function roofStatus(t,wd,p){
 if(t<40||wd>40||p>=50)return"closed";
@@ -126,7 +127,7 @@ var bySev=outdoor.slice().sort(function(a,b){return b.sc-a.sc;});
 var worst="";
 for(var i=0;i<Math.min(3,bySev.length);i++){
 var c=bySev[i];
-worst+=(i+1)+". "+c.a.split(" ").pop()+" at "+c.h.split(" ").pop()+" "+wIcon(c.t,c.wd,c.p,c.wc)+" "+Math.round(c.t)+"° (feels "+Math.round(c.feels)+"°) "+Math.round(c.wd)+"mph "+wCond(c.wc)+"<br>";
+worst+=(i+1)+". "+c.a.split(" ").pop()+" at "+c.h.split(" ").pop()+" "+wIcon(c.t,c.wd,c.p,c.wc)+" "+Math.round(c.t)+"° "+Math.round(c.wd)+"mph "+wCond(c.wc)+"<br>";
 }
 var h="<div class='worst'><b>⚠️ Worst Weather</b><br>"+(worst||"All indoor")+"</div>";
 var lastDay="";
@@ -139,21 +140,15 @@ lastDay=c.dow;
 if(c.dome){
 h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor</b> – no weather impact</div>";
 }else if(c.ret&&c.rs==="closed"){
-h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b> – "+wCond(c.wc)+" expected<br><span class='roof'>Forecast: "+Math.round(c.t)+"°F, "+Math.round(c.wd)+" mph, "+c.p+"% precip</span></div>";
+h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b><br><span class='cond'>"+wCond(c.wc)+" · "+Math.round(c.t)+"°F · "+Math.round(c.wd)+" mph · "+c.p+"%</span></div>";
 }else if(c.ret&&c.rs==="open"){
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
-var cond=wCond(c.wc);
-var condHtml=cond?"<span class='cond'> · "+cond+"</span>":"";
-var rainHtml=c.rain>0.05?" · "+c.rain.toFixed(1)+"in":"";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph · 💧 "+c.hum+"% · 🌧 "+c.p+"%"+rainHtml+condHtml+"<br><span class='roof'>Roof likely open</span></div>";
+h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph · 💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='roof'>Roof likely open</span></div>";
 }else{
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
-var cond=wCond(c.wc);
-var condHtml=cond?"<span class='cond'> · "+cond+"</span>":"";
-var rainHtml=c.rain>0.05?" · "+c.rain.toFixed(1)+"in":"";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph · 💧 "+c.hum+"% · 🌧 "+c.p+"%"+rainHtml+condHtml+"</div>";
+h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph · 💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span></div>";
 }
 }
 o.innerHTML=h;
