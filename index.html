@@ -30,7 +30,8 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 .stats{font-size:16px;display:block;margin-top:4px;word-wrap:break-word}
 .prog{font-size:14px;color:#aaa;display:block;margin-top:8px;line-height:1.8}
 .prog b{color:#ccc}
-.logo{width:24px;height:24px;vertical-align:middle;margin-right:4px;filter:drop-shadow(0 0 1px white) drop-shadow(0 0 1px white)}
+.logo{width:24px;height:24px;vertical-align:middle;margin-right:4px;border-radius:50%}
+.logoOutline{filter:drop-shadow(0 0 1px white) drop-shadow(0 0 1px white)}
 .atWord{color:#ccc;font-size:14px;font-weight:400}
 h1{font-size:22px;letter-spacing:-0.5px}
 .updated{font-size:13px;color:#8af;margin-top:4px}
@@ -61,6 +62,7 @@ var S={"ARI":[33.53,-112.26],"ATL":[33.76,-84.39],"BAL":[39.28,-76.62],"BUF":[42
 var INDOOR={"NO":1,"DET":1,"LV":1,"MIN":1};
 var CANOPY={"LAC":1,"LAR":1};
 var RETRACTABLE={"ARI":1,"ATL":1,"DAL":1,"HOU":1,"IND":1};
+var OUTLINE={"NYJ":1,"NYG":1,"LAR":1,"CAR":1};
 var sel=document.createElement("select");
 for(var w=1;w<=18;w++){var o2=document.createElement("option");o2.value=w;o2.textContent="Week "+w;sel.appendChild(o2);}
 var yr=new Date().getFullYear();
@@ -127,7 +129,9 @@ s+="<b>End:</b> "+wCond(hh.weathercode[i2])+" "+Math.round(hh.temperature_2m[i2]
 return s;
 }
 function logo(teamObj){
-return '<img class="logo" src="'+teamObj.logo+'">';
+var cls="logo";
+if(OUTLINE[teamObj.abbreviation])cls+=" logoOutline";
+return '<img class="'+cls+'" src="'+teamObj.logo+'">';
 }
 function teams(aLogo,aName,hLogo,hName){
 return '<b>'+aLogo+aName+' <span class="atWord">at</span></b><br><b>'+hLogo+hName+'</b>';
