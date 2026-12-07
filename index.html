@@ -108,8 +108,8 @@ s+="<b>Halftime:</b> "+wCond(hh.weathercode[i1])+" "+Math.round(hh.temperature_2
 s+="<b>End:</b> "+wCond(hh.weathercode[i2])+" "+Math.round(hh.temperature_2m[i2])+"°F, "+Math.round(hh.wind_speed_10m[i2])+" mph wind, "+(hh.precipitation_probability[i2]||0)+"% rain";
 return s;
 }
-function logo(abbr){
-return '<img class="logo" src="https://a.espncdn.com/i/teamlogos/nfl/50/'+abbr+'.png">';
+function logo(teamObj){
+return '<img class="logo" src="'+teamObj.logo+'">';
 }
 function run(week){
 o.textContent="Fetching week "+week+"…";
@@ -136,13 +136,12 @@ if(x.homeAway==="home")ht=x.team;
 if(x.homeAway==="away")at=x.team;
 });
 var abbr=ht.abbreviation;
-var aAbbr=at.abbreviation;
 var gameDate=new Date(e.date);
 var isPast=gameDate.getTime()<nowMs;
 var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
 if(INDOOR[abbr]){
-cards.push({a:at.displayName,h:ht.displayName,hAbbr:abbr,aAbbr:aAbbr,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:gameDate,past:isPast});
+cards.push({a:at.displayName,h:ht.displayName,hTeam:ht,aTeam:at,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:gameDate,past:isPast});
 n++;if(n===total)done();return;
 }
 var co=S[abbr];
@@ -172,7 +171,7 @@ if(wd>25)sc+=3;else if(wd>15)sc+=2;else if(wd>10)sc+=1;
 if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
 }
 var pl=progLine(hh,gameDate);
-cards.push({a:at.displayName,h:ht.displayName,hAbbr:abbr,aAbbr:aAbbr,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,canopy:isCanopy,rs:rs,date:gameDate,past:isPast,prog:pl});
+cards.push({a:at.displayName,h:ht.displayName,hTeam:ht,aTeam:at,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,canopy:isCanopy,rs:rs,date:gameDate,past:isPast,prog:pl});
 n++;if(n===total)done();
 }).catch(function(){n++;if(n===total)done();});
 });
@@ -205,8 +204,8 @@ if(c.dow!==lastDay){
 h+="<div class='"+dayClass(c.dow)+"'>"+c.dow+"</div>";
 lastDay=c.dow;
 }
-var hLogo=logo(c.hAbbr);
-var aLogo=logo(c.aAbbr);
+var hLogo=logo(c.hTeam);
+var aLogo=logo(c.aTeam);
 if(c.dome){
 h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+aLogo+c.a+" at "+hLogo+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor</b> – no weather impact</div>";
 }else if(c.ret&&c.rs==="closed"){
