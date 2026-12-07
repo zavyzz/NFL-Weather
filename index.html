@@ -3,34 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Test</title>
-<style>body{background:#111;color:#fff;font-size:18px;padding:16px}</style>
+<title>NFL Weather</title>
+<style>
+body{font-family:system-ui;background:#111;color:#fff;margin:16px}
+.card{background:#222;border-radius:8px;padding:12px;margin:8px 0}
+.bad{border-left:4px solid #f44}
+.warn{border-left:4px solid #fa0}
+.ok{border-left:4px solid #4a4}
+.err{color:#f44;background:#311;padding:12px;border-radius:8px}
+h1{font-size:1.2em}
+select{background:#333;color:#fff;border:1px solid #555;
+  border-radius:4px;padding:8px 16px;font-size:18px;margin:12px 0}
+</style>
 </head>
 <body>
-<h1>Weather Test</h1>
-<div id="out">Starting…</div>
+<h1>Game Weather</h1>
+<select id="week" onchange="load()"></select>
+<div id="app">Loading…</div>
 <script>
-var out=document.getElementById('out');
-var url='https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2026&seasontype=2&week=13';
-fetch(url).then(function(r){return r.json();}).then(function(d){
-  var ev=d.events[0];
-  var c=ev.competitions[0];
-  var h='';
-  for(var j=0;j<c.competitors.length;j++){
-    if(c.competitors[j].homeAway==='home')h=c.competitors[j].team.displayName;
-  }
-  out.textContent='Game 1: '+h+' - fetching weather…';
-  var kickoff=new Date(ev.date);
-  var lat=39.7401,lon=-104.9921;
-  var d1=kickoff.toISOString().slice(0,10);
-  var wUrl='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=temperature_2m,wind_speed_10m,precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date='+d1+'&end_date='+d1;
-  return fetch(wUrl).then(function(wr){return wr.json();}).then(function(wd){
-    var h2=wd.hourly;
-    out.textContent='Temp: '+h2.temperature_2m[0]+'F, Wind: '+h2.wind_speed_10m[0]+'mph, Rain: '+(h2.precipitation_probability[0]||0)+'%';
+var STADIUMS={
+"ARI":[33.5275,-112.2623],"ATL":[33.7554,-84.3915],
+"BAL":[39.2816,-76.6227],"BUF":[42.9573,-78.7428],
+"CAR":[35.2258,-80.8520],"CHI":[41.8623,-87.6167],
+"CIN":[39.0967,-84.5077],"CLE":[41.5004,-81.6845],
+"DAL":[32.7473,-96.7585],"DEN":[39.7401,-104.9921],
+"DET":[42.3390,-83.0470],"GB":[43.0692,-89.4827],
+"HOU":[29.7574,-95.3807],"IND":[39.7601,-86.1639],
+"JAX":[30.3236,-81.6556],"KC":[39.1244,-94.5184],
+"LAC":[33.7584,-118.3437],"LAR":[34.0564,-118.2380],
+"MIA":[25.9584,-80.2384],"MIN":[44.9755,-93.2582],
+"NE":[42.0872,-71.2598],"TEN":[36.1665,-86.7816],
+"NYG":[40.8095,-74.0707],"NYJ":[40.7537,-73.4252],
+"PHI":[39.9008,-75.2510],"PIT":[40.4468,-79.9955],
+"SEA":[47.5952,-122.3311],"SF":[37.7514,-122.3967],
+"TB":[27.9838,-82.4083],"LV":[36.0900,-115.1831],
+"WAS":[38.8068,-77.0693]
+};
+var sel=document.getElementById('week');
+for(var w=1;w<=18;w++){
+  var o=document.createElement('option');
+  o.value=w;o.textContent='Week '+w;
+  sel.appendChild(o);
+}
+sel.value=13;
+
+function sev(t,wd,p){
+  var s=0;
+  if(t<20)s+=3;else if(t<30)s+=2;else if(t<40)s+=1;
+  if(wd>25)s+=3;else if(wd>15)s+=2;else if(wd>10)s+=1;
+  if(p>50)s+=3;else if(p>30)s+=2;else if(p>15)s+=1;
+  return s;
+}
+
+function load(){
+  var app=document.getElementById('app');
+  var week=sel.value;
+  var url='https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2026&seasontype=2&week='+week;
+  app.innerHTML='Fetching games…';
+  fetch(url).then(function(r){return r.json();}).then(function(d){
+    var events=d.events||[];
+    if(!events.length){
+      app.innerHTML='<div class="err">No games for week '+week+'</div>';
+      return;
+    }
+    app.innerHTML='Got '+events.length+' games. Fetching weather…';
+    var cards=[];
+    var done=0;
+    events.forEach(function(ev){
+      var comp=ev.competitions[0];
+      var home=null,away=null;
+      comp.competitors.forEach(function(c){
+        if(c.homeAway==='home')home=c;
+        if(c.homeAway==='away')away=c;
+      });
+      var kickoff=new Date(ev.date);
+      var coords=STADIUMS[home.team.abbrev];
+      if(!coords){done++;checkDone();return;}
+      var d1=kickoff.toISOString().slice(0,10);
+      var wUrl='https://api.open-meteo.com/v1/forecast?latitude='+coords[0]+'&longitude='+coords[1]+'&hourly=temperature_2m,wind_speed_10m,precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date='+d1+'&end_date='+d1;
+      fetch(wUrl).then(function(wr){return wr.json();}).then(function(wd){
+        var h=wd.hourly;
+        var temp=h.temperature_2m[0];
+        var wind=h.wind_speed_10m[0];
+        var precip=h.precipitation_probability[0]||0;
+        cards.push({home:home.team.displayName,
+          away:away.team.displayName,
+          venue:comp.venue?comp.venue.fullName:'',
+          temp:temp,wind:wind,precip:precip,kickoff:kickoff});
+        done++;checkDone();
+      }).catch(function(){done++;checkDone();});
+    });
+    function checkDone(){
+      if(done<events.length)return;
+      cards.sort(function(a,b){
+        return sev(b.temp,b.wind,b.precip)-sev(a.temp,a.wind,a.precip);
+      });
+      app.innerHTML=cards.map(function(c){
+        var sc=sev(c.temp,c.wind,c.precip);
+        var cls=sc>=5?'bad':sc>=3?'warn':'ok';
+        var ko=c.kickoff.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+        return '<div class="card '+cls+'"><b>'+c.home+' vs '+c.away+'</b><br>'+
+          c.venue+' · '+ko+'<br>'+
+          Math.round(c.temp)+'°F · '+Math.round(c.wind)+' mph wind · '+c.precip+'% rain</div>';
+      }).join('');
+    }
+  }).catch(function(e){
+    app.innerHTML='<div class="err">Error: '+e.message+'</div>';
   });
-}).catch(function(e){
-  out.textContent='ERROR: '+e.message;
-});
+}
+load();
 </script>
 </body>
 </html>   
