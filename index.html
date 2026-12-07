@@ -10,12 +10,15 @@
 .bad{border-left:4px solid #f44}
 .warn{border-left:4px solid #fa0}
 .ok{border-left:4px solid #4a4}
+.dome{border-left:4px solid #888;opacity:0.7}
+.ret{border-left:4px solid #88f}
 select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;padding:8px 16px;font-size:18px;margin:12px 0}
 .day{color:#888;font-size:14px;margin:16px 0 4px;text-transform:uppercase;letter-spacing:1px}
 .worst{background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;margin:12px 0}
 .worst b{color:#f44}
 .icon{font-size:24px;float:right}
-.cond{color:#8cf}</style>
+.cond{color:#8cf}
+.roof{color:#88f;font-size:14px}</style>
 </head>
 <body>
 <h1>🏈 NFL Game Day Weather</h1>
@@ -23,9 +26,22 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 <script>
 var o=document.getElementById("out");
 var S={"ARI":[33.53,-112.26],"ATL":[33.76,-84.39],"BAL":[39.28,-76.62],"BUF":[42.96,-78.74],"CAR":[35.23,-80.85],"CHI":[41.86,-87.62],"CIN":[39.10,-84.51],"CLE":[41.50,-81.68],"DAL":[32.75,-96.76],"DEN":[39.74,-104.99],"DET":[42.34,-83.05],"GB":[43.07,-89.48],"HOU":[29.76,-95.38],"IND":[39.76,-86.16],"JAX":[30.32,-81.66],"KC":[39.12,-94.52],"LAC":[33.76,-118.34],"LAR":[34.06,-118.24],"MIA":[25.96,-80.24],"MIN":[44.98,-93.26],"NE":[42.09,-71.26],"TEN":[36.17,-86.78],"NYG":[40.81,-74.07],"NYJ":[40.75,-73.43],"PHI":[39.90,-75.25],"PIT":[40.45,-79.99],"SEA":[47.60,-122.33],"SF":[37.75,-122.40],"TB":[27.98,-82.41],"LV":[36.09,-115.18],"WAS":[38.81,-77.07]};
+var DOMES={"NO":1,"DET":1,"DAL":1,"MIN":1,"LV":1,"LAC":1,"LAR":1};
+var RETRACTABLE={"ARI":1,"ATL":1,"HOU":1,"IND":1,"SEA":1,"TB":1};
 var sel=document.createElement("select");
 for(var w=1;w<=18;w++){var o2=document.createElement("option");o2.value=w;o2.textContent="Week "+w;sel.appendChild(o2);}
-sel.value=14;
+var yr=new Date().getFullYear();
+if(new Date().getMonth()<7)yr--;
+var seasonStart=new Date(yr,8,7);
+var days=Math.floor((new Date()-seasonStart)/86400000);
+var curWeek=Math.max(1,Math.min(18,Math.ceil(days/7)));
+var now=new Date();
+if(now.getDay()===1){
+var etH=now.getUTCHours()-(now.getMonth()>=2&&now.getMonth()<=9?4:5);
+if(etH<0)etH+=24;
+if(etH>=22&&curWeek<18)curWeek++;
+}
+sel.value=curWeek;
 sel.onchange=function(){run(parseInt(sel.value));};
 document.body.insertBefore(sel,document.getElementById("out"));
 function wIcon(t,wd,p,wc){
@@ -33,7 +49,7 @@ if(wc===71||wc===73||wc===75||wc===77||wc===85||wc===86)return"❄️";
 if(wc===66||wc===67)return"🌧❄️";
 if(wc===56||wc===57)return"💧❄️";
 if(wc===95||wc===96||wc===99)return"⛈";
-if(p>=50||wc>=61&&wc<=65||wc>=80&&wc<=82)return"🌧";
+if(p>=50||(wc>=61&&wc<=65)||(wc>=80&&wc<=82))return"🌧";
 if(wc===51||wc===53||wc===55)return"🌦";
 if(wd>=20)return"💨";
 if(t>85)return"🥵";
@@ -44,10 +60,12 @@ function wCond(wc){
 var m={0:"Clear",1:"Mostly Clear",2:"Partly Cloudy",3:"Overcast",45:"Fog",48:"Icy Fog",51:"Light Drizzle",53:"Drizzle",55:"Heavy Drizzle",56:"Freezing Drizzle",57:"Freezing Drizzle",61:"Light Rain",63:"Rain",65:"Heavy Rain",66:"Freezing Rain",67:"Freezing Rain",71:"Light Snow",73:"Snow",75:"Heavy Snow",77:"Snow Grains",80:"Light Showers",81:"Showers",82:"Heavy Showers",85:"Snow Showers",86:"Heavy Snow Showers",95:"Thunderstorm",96:"Storm + Hail",99:"Storm + Hail"};
 return m[wc]||"";
 }
+function roofStatus(t,wd,p){
+if(t<40||wd>40||p>=50)return"closed";
+return"open";
+}
 function run(week){
 o.textContent="Fetching week "+week+"…";
-var yr=new Date().getFullYear();
-if(new Date().getMonth()<7)yr--;
 var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates="+yr+"&seasontype=2&week="+week;
 fetch(u).then(function(r){return r.json();}).then(function(d){
 var ev=d.events||[];
@@ -62,38 +80,51 @@ c.competitors.forEach(function(x){
 if(x.homeAway==="home")ht=x.team;
 if(x.homeAway==="away")at=x.team;
 });
-var co=S[ht.abbreviation];
+var abbr=ht.abbreviation;
+var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
+if(DOMES[abbr]){
+cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:new Date(e.date)});
+n++;if(n===ev.length)done();return;
+}
+var co=S[abbr];
 if(!co){n++;if(n===ev.length)done();return;}
 var ds=new Date(e.date).toISOString().slice(0,10);
 var api=ds<today?"/v1/archive/":"/v1/forecast/";
-var wu="https://api.open-meteo.com"+api+"?latitude="+co[0]+"&longitude="+co[1]+"&hourly=temperature_2m,wind_speed_10m,precipitation_probability,weathercode&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date="+ds+"&end_date="+ds;
+var wu="https://api.open-meteo.com"+api+"?latitude="+co[0]+"&longitude="+co[1]+"&hourly=temperature_2m,apparent_temperature,wind_speed_10m,relative_humidity_2m,precipitation_probability,precipitation,weathercode&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date="+ds+"&end_date="+ds;
 fetch(wu).then(function(r){return r.json();}).then(function(w){
 var hh=w.hourly;
 if(!hh){n++;if(n===ev.length)done();return;}
 var t=hh.temperature_2m[0]||0;
+var feels=hh.apparent_temperature[0]||0;
 var wd=hh.wind_speed_10m[0]||0;
+var hum=hh.relative_humidity_2m[0]||0;
 var p=hh.precipitation_probability[0]||0;
+var rain=hh.precipitation[0]||0;
 var wc=hh.weathercode[0]||0;
+var isRet=!!RETRACTABLE[abbr];
+var rs=isRet?roofStatus(t,wd,p):"";
 var sc=0;
+if(!isRet||rs==="open"){
 if(t<20)sc+=3;else if(t<30)sc+=2;else if(t<40)sc+=1;
 if(wd>25)sc+=3;else if(wd>15)sc+=2;else if(wd>10)sc+=1;
 if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
-var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
-var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
-cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,wd:wd,p:p,wc:wc,sc:sc,date:new Date(e.date)});
+}
+cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,rs:rs,date:new Date(e.date)});
 n++;if(n===ev.length)done();
 }).catch(function(){n++;if(n===ev.length)done();});
 });
 function done(){
 if(!cards.length){o.textContent="No data";return;}
 cards.sort(function(a,b){return a.date-b.date;});
-var bySev=cards.slice().sort(function(a,b){return b.sc-a.sc;});
+var outdoor=cards.filter(function(c){return!c.dome&&(!c.ret||c.rs==="open");});
+var bySev=outdoor.slice().sort(function(a,b){return b.sc-a.sc;});
 var worst="";
 for(var i=0;i<Math.min(3,bySev.length);i++){
 var c=bySev[i];
-worst+=(i+1)+". "+c.a.split(" ").pop()+" at "+c.h.split(" ").pop()+" "+wIcon(c.t,c.wd,c.p,c.wc)+" "+Math.round(c.t)+"° "+Math.round(c.wd)+"mph "+wCond(c.wc)+"<br>";
+worst+=(i+1)+". "+c.a.split(" ").pop()+" at "+c.h.split(" ").pop()+" "+wIcon(c.t,c.wd,c.p,c.wc)+" "+Math.round(c.t)+"° (feels "+Math.round(c.feels)+"°) "+Math.round(c.wd)+"mph "+wCond(c.wc)+"<br>";
 }
-var h="<div class='worst'><b>⚠️ Worst Weather</b><br>"+worst+"</div>";
+var h="<div class='worst'><b>⚠️ Worst Weather</b><br>"+(worst||"All indoor")+"</div>";
 var lastDay="";
 for(var i=0;i<cards.length;i++){
 var c=cards[i];
@@ -101,10 +132,25 @@ if(c.dow!==lastDay){
 h+="<div class='day'>"+c.dow+"</div>";
 lastDay=c.dow;
 }
+if(c.dome){
+h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor (dome)</b> – no weather impact</div>";
+}else if(c.ret&&c.rs==="closed"){
+h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b> – "+wCond(c.wc)+" expected<br><span class='roof'>Forecast: "+Math.round(c.t)+"°F, "+Math.round(c.wd)+" mph, "+c.p+"% precip</span></div>";
+}else if(c.ret&&c.rs==="open"){
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var cond=wCond(c.wc);
 var condHtml=cond?"<span class='cond'> · "+cond+"</span>":"";
-h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br>🌡 "+Math.round(c.t)+"°F · 💨 "+Math.round(c.wd)+" mph · 🌧 "+c.p+"%"+condHtml+"</div>";
+var rainHtml=c.rain>0.05?" · "+c.rain.toFixed(1)+"in":"";
+var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
+h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph · 💧 "+c.hum+"% · 🌧 "+c.p+"%"+rainHtml+condHtml+"<br><span class='roof'>Roof likely open</span></div>";
+}else{
+var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
+var cond=wCond(c.wc);
+var condHtml=cond?"<span class='cond'> · "+cond+"</span>":"";
+var rainHtml=c.rain>0.05?" · "+c.rain.toFixed(1)+"in":"";
+var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
+h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph · 💧 "+c.hum+"% · 🌧 "+c.p+"%"+rainHtml+condHtml+"</div>";
+}
 }
 o.innerHTML=h;
 }
@@ -112,7 +158,7 @@ o.innerHTML=h;
 o.textContent="ERROR: "+e.message;
 });
 }
-run(14);
+run(curWeek);
 </script>
 </body>
 </html>   
