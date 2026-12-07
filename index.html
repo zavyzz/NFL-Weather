@@ -15,17 +15,13 @@
 <div id="out">Starting</div>
 <script>
 var o=document.getElementById("out");
-o.textContent="Step 1: JS runs";
+var S={"ARI":[33.53,-112.26],"ATL":[33.76,-84.39],"BAL":[39.28,-76.62],"BUF":[42.96,-78.74],"CAR":[35.23,-80.85],"CHI":[41.86,-87.62],"CIN":[39.10,-84.51],"CLE":[41.50,-81.68],"DAL":[32.75,-96.76],"DEN":[39.74,-104.99],"DET":[42.34,-83.05],"GB":[43.07,-89.48],"HOU":[29.76,-95.38],"IND":[39.76,-86.16],"JAX":[30.32,-81.66],"KC":[39.12,-94.52],"LAC":[33.76,-118.34],"LAR":[34.06,-118.24],"MIA":[25.96,-80.24],"MIN":[44.98,-93.26],"NE":[42.09,-71.26],"TEN":[36.17,-86.78],"NYG":[40.81,-74.07],"NYJ":[40.75,-73.43],"PHI":[39.90,-75.25],"PIT":[40.45,-79.99],"SEA":[47.60,-122.33],"SF":[37.75,-122.40],"TB":[27.98,-82.41],"LV":[36.09,-115.18],"WAS":[38.81,-77.07]};
 var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2026&seasontype=2&week=14";
-o.textContent="Step 2: fetching ESPN";
-fetch(u).then(function(r){
-o.textContent="Step 3: got ESPN, parsing";
-return r.json();
-}).then(function(d){
+o.textContent="Fetching…";
+fetch(u).then(function(r){return r.json();}).then(function(d){
 var ev=d.events||[];
-o.textContent="Step 4: got "+ev.length+" games";
-var h="";
-var n=0;
+o.textContent="Got "+ev.length+" games…";
+var h="";var n=0;
 ev.forEach(function(e){
 var c=e.competitions[0];
 var ht="",at="";
@@ -33,7 +29,6 @@ c.competitors.forEach(function(x){
 if(x.homeAway==="home")ht=x.team;
 if(x.homeAway==="away")at=x.team;
 });
-var S={"ARI":[33.53,-112.26],"ATL":[33.76,-84.39],"BAL":[39.28,-76.62],"BUF":[42.96,-78.74],"CAR":[35.23,-80.85],"CHI":[41.86,-87.62],"CIN":[39.10,-84.51],"CLE":[41.50,-81.68],"DAL":[32.75,-96.76],"DEN":[39.74,-104.99],"DET":[42.34,-83.05],"GB":[43.07,-89.48],"HOU":[29.76,-95.38],"IND":[39.76,-86.16],"JAX":[30.32,-81.66],"KC":[39.12,-94.52],"LAC":[33.76,-118.34],"LAR":[34.06,-118.24],"MIA":[25.96,-80.24],"MIN":[44.98,-93.26],"NE":[42.09,-71.26],"TEN":[36.17,-86.78],"NYG":[40.81,-74.07],"NYJ":[40.75,-73.43],"PHI":[39.90,-75.25],"PIT":[40.45,-79.99],"SEA":[47.60,-122.33],"SF":[37.75,-122.40],"TB":[27.98,-82.41],"LV":[36.09,-115.18],"WAS":[38.81,-77.07]};
 var co=S[ht.abbrev];
 if(!co){n++;if(n===ev.length)done();return;}
 var ds=new Date(e.date).toISOString().slice(0,10);
@@ -50,11 +45,14 @@ if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
 var cl=sc>=5?"bad":sc>=3?"warn":"ok";
 h+="<div class='card "+cl+"'><b>"+ht.displayName+" vs "+at.displayName+"</b><br>"+Math.round(t)+"F, "+Math.round(wd)+" mph, "+p+"% rain</div>";
 n++;if(n===ev.length)done();
-}).catch(function(){n++;if(n===ev.length)done();});
+}).catch(function(err){
+o.textContent="ERR: "+err.message;
+n++;if(n===ev.length)done();
+});
 });
 function done(){
-o.innerHTML="Step 5: done. "+n+" processed, html: "+h.length+" chars<br>"+h;
-}   
+o.innerHTML="Done. "+n+" games, "+h.length+" chars<br>"+h;
+}
 }).catch(function(e){
 o.textContent="ERROR: "+e.message;
 });
