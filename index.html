@@ -21,7 +21,7 @@ o.textContent="Fetching…";
 fetch(u).then(function(r){return r.json();}).then(function(d){
 var ev=d.events||[];
 o.textContent="Got "+ev.length+" games…";
-var h="";var n=0;
+var h="";var n=0;var err="";
 ev.forEach(function(e){
 var c=e.competitions[0];
 var ht="",at="";
@@ -34,6 +34,7 @@ if(!co){n++;if(n===ev.length)done();return;}
 var ds=new Date(e.date).toISOString().slice(0,10);
 var wu="https://api.open-meteo.com/v1/forecast?latitude="+co[0]+"&longitude="+co[1]+"&hourly=temperature_2m,wind_speed_10m,precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date="+ds+"&end_date="+ds;
 fetch(wu).then(function(r){return r.json();}).then(function(w){
+if(!w.hourly){throw new Error("no hourly in response: "+JSON.stringify(w).slice(0,100));}
 var hh=w.hourly;
 var t=hh.temperature_2m[0]||0;
 var wd=hh.wind_speed_10m[0]||0;
@@ -45,13 +46,14 @@ if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
 var cl=sc>=5?"bad":sc>=3?"warn":"ok";
 h+="<div class='card "+cl+"'><b>"+ht.displayName+" vs "+at.displayName+"</b><br>"+Math.round(t)+"F, "+Math.round(wd)+" mph, "+p+"% rain</div>";
 n++;if(n===ev.length)done();
-}).catch(function(err){
-o.textContent="ERR: "+err.message;
+}).catch(function(e2){
+if(!err)err=ht.team?ht.team.abbrev:ht+": "+e2.message;
 n++;if(n===ev.length)done();
 });
 });
 function done(){
-o.innerHTML="Done. "+n+" games, "+h.length+" chars<br>"+h;
+if(err)o.innerHTML="Done. "+n+" games, "+h.length+" chars<br><span style='color:red'>First error: "+err+"</span>";
+else o.innerHTML="Done. "+n+" games, "+h.length+" chars<br>"+h;
 }
 }).catch(function(e){
 o.textContent="ERROR: "+e.message;
