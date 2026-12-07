@@ -66,6 +66,15 @@ function roofStatus(t,wd,p){
 if(t<40||wd>40||p>=50)return"closed";
 return"open";
 }
+function getHourIdx(hh,kickoff){
+var bestIdx=0,bestDiff=999999999;
+for(var i=0;i<hh.time.length;i++){
+var t=new Date(hh.time[i]+"Z");
+var diff=Math.abs(t-kickoff);
+if(diff<bestDiff){bestDiff=diff;bestIdx=i;}
+}
+return bestIdx;
+}
 function run(week){
 o.textContent="Fetching week "+week+"…";
 var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates="+yr+"&seasontype=2&week="+week;
@@ -101,13 +110,14 @@ var wu="https://api.open-meteo.com"+api+"?latitude="+co[0]+"&longitude="+co[1]+"
 fetch(wu).then(function(r){return r.json();}).then(function(w){
 var hh=w.hourly;
 if(!hh){n++;if(n===total)done();return;}
-var t=hh.temperature_2m[0]||0;
-var feels=hh.apparent_temperature[0]||0;
-var wd=hh.wind_speed_10m[0]||0;
-var hum=hh.relative_humidity_2m[0]||0;
-var p=hh.precipitation_probability[0]||0;
-var rain=hh.precipitation[0]||0;
-var wc=hh.weathercode[0]||0;
+var idx=getHourIdx(hh,gameDate);
+var t=hh.temperature_2m[idx]||0;
+var feels=hh.apparent_temperature[idx]||0;
+var wd=hh.wind_speed_10m[idx]||0;
+var hum=hh.relative_humidity_2m[idx]||0;
+var p=hh.precipitation_probability[idx]||0;
+var rain=hh.precipitation[idx]||0;
+var wc=hh.weathercode[idx]||0;
 var isRet=!!RETRACTABLE[abbr];
 var rs=isRet?roofStatus(t,wd,p):"";
 var sc=0;
@@ -116,55 +126,4 @@ if(t<20)sc+=3;else if(t<30)sc+=2;else if(t<40)sc+=1;
 if(wd>25)sc+=3;else if(wd>15)sc+=2;else if(wd>10)sc+=1;
 if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
 }
-cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,rs:rs,date:gameDate,past:isPast});
-n++;if(n===total)done();
-}).catch(function(){n++;if(n===total)done();});
-});
-function done(){
-if(!cards.length){o.textContent="No games this week.";return;}
-var worstList=cards.filter(function(c){return !c.dome&&(!c.ret||c.rs==="open");});
-var bySev=worstList.slice().sort(function(a,b){return b.sc-a.sc;});
-var worst="";
-for(var i=0;i<Math.min(3,bySev.length);i++){
-var c=bySev[i];
-worst+=(i+1)+". "+c.a.split(" ").pop()+" at "+c.h.split(" ").pop()+" "+wIcon(c.t,c.wd,c.p,c.wc)+" "+Math.round(c.t)+"° "+Math.round(c.wd)+"mph<br>";
-}
-var h="<div class='worst'><b>⚠️ Worst Weather</b><br>"+(worst||"All indoor")+"</div>";
-var upcoming=cards.filter(function(c){return !c.past;});
-if(!upcoming.length){
-if(week<18){sel.value=week+1;run(week+1);}
-else{h+="<div class='card'>Season over.</div>";o.innerHTML=h;}
-return;
-}
-upcoming.sort(function(a,b){return a.date-b.date;});
-var lastDay="";
-for(var i=0;i<upcoming.length;i++){
-var c=upcoming[i];
-if(c.dow!==lastDay){
-h+="<div class='day'>"+c.dow+"</div>";
-lastDay=c.dow;
-}
-if(c.dome){
-h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor</b> – no weather impact</div>";
-}else if(c.ret&&c.rs==="closed"){
-h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b><br><span class='cond'>"+wCond(c.wc)+" · "+Math.round(c.t)+"°F · "+Math.round(c.wd)+" mph · "+c.p+"%</span></div>";
-}else if(c.ret&&c.rs==="open"){
-var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
-var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='roof'>Roof likely open</span></div>";
-}else{
-var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
-var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span></div>";
-}
-}
-o.innerHTML=h;
-}
-}).catch(function(e){
-o.textContent="ERROR: "+e.message;
-});
-}
-run(curWeek);
-</script>
-</body>
-</html>   
+cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:d   
