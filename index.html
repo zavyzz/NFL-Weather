@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NFL Weather</title>
+<title>NFL Game Day Weather</title>
 <link rel="manifest" href="./manifest.json">
 <style>body{font-family:system-ui;background:#111;color:#fff;font-size:16px;padding:16px}
 .card{background:#222;border-radius:8px;padding:12px;margin:8px 0}
@@ -17,7 +17,7 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 .icon{font-size:24px;float:right}</style>
 </head>
 <body>
-<h1>Game Weather</h1>
+<h1>🏈 NFL Game Day Weather</h1>
 <div id="out">Starting</div>
 <script>
 var o=document.getElementById("out");
@@ -69,16 +69,17 @@ if(wd>25)sc+=3;else if(wd>15)sc+=2;else if(wd>10)sc+=1;
 if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
 var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
-cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,wd:wd,p:p,sc:sc});
+cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,wd:wd,p:p,sc:sc,date:new Date(e.date)});
 n++;if(n===ev.length)done();
 }).catch(function(){n++;if(n===ev.length)done();});
 });
 function done(){
 if(!cards.length){o.textContent="No data";return;}
-cards.sort(function(a,b){return b.sc-a.sc;});
+cards.sort(function(a,b){return a.date-b.date;});
+var bySev=cards.slice().sort(function(a,b){return b.sc-a.sc;});
 var worst="";
-for(var i=0;i<Math.min(3,cards.length);i++){
-var c=cards[i];
+for(var i=0;i<Math.min(3,bySev.length);i++){
+var c=bySev[i];
 worst+=(i+1)+". "+c.a.split(" ").pop()+" at "+c.h.split(" ").pop()+" "+wIcon(c.t,c.wd,c.p)+" "+Math.round(c.t)+"° "+Math.round(c.wd)+"mph<br>";
 }
 var h="<div class='worst'><b>⚠️ Worst Weather</b><br>"+worst+"</div>";
@@ -86,7 +87,6 @@ var lastDay="";
 for(var i=0;i<cards.length;i++){
 var c=cards[i];
 if(c.dow!==lastDay){
-if(lastDay)h+="</div>";
 h+="<div class='day'>"+c.dow+"</div>";
 lastDay=c.dow;
 }
