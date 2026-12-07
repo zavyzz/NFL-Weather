@@ -72,7 +72,9 @@ var ev=d.events||[];
 if(!ev.length){o.textContent="No games for week "+week;return;}
 o.textContent="Got "+ev.length+" games. Loading weather…";
 var cards=[];var n=0;
+var total=ev.length;
 var today=new Date().toISOString().slice(0,10);
+var nowMs=new Date().getTime();
 ev.forEach(function(e){
 var c=e.competitions[0];
 var ht="",at="";
@@ -81,20 +83,24 @@ if(x.homeAway==="home")ht=x.team;
 if(x.homeAway==="away")at=x.team;
 });
 var abbr=ht.abbreviation;
+var gameDate=new Date(e.date);
+if(DOMES[abbr]){
+if(gameDate.getTime()<nowMs){n++;if(n===total)done();return;}
 var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
-if(DOMES[abbr]){
-cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:new Date(e.date)});
-n++;if(n===ev.length)done();return;
+cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:gameDate});
+n++;if(n===total)done();return;
 }
+var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
 var co=S[abbr];
-if(!co){n++;if(n===ev.length)done();return;}
+if(!co){n++;if(n===total)done();return;}
 var ds=new Date(e.date).toISOString().slice(0,10);
 var api=ds<today?"/v1/archive/":"/v1/forecast/";
 var wu="https://api.open-meteo.com"+api+"?latitude="+co[0]+"&longitude="+co[1]+"&hourly=temperature_2m,apparent_temperature,wind_speed_10m,relative_humidity_2m,precipitation_probability,precipitation,weathercode&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date="+ds+"&end_date="+ds;
 fetch(wu).then(function(r){return r.json();}).then(function(w){
 var hh=w.hourly;
-if(!hh){n++;if(n===ev.length)done();return;}
+if(!hh){n++;if(n===total)done();return;}
 var t=hh.temperature_2m[0]||0;
 var feels=hh.apparent_temperature[0]||0;
 var wd=hh.wind_speed_10m[0]||0;
@@ -110,14 +116,14 @@ if(t<20)sc+=3;else if(t<30)sc+=2;else if(t<40)sc+=1;
 if(wd>25)sc+=3;else if(wd>15)sc+=2;else if(wd>10)sc+=1;
 if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
 }
-cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,rs:rs,date:new Date(e.date)});
-n++;if(n===ev.length)done();
-}).catch(function(){n++;if(n===ev.length)done();});
+cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,rs:rs,date:gameDate});
+n++;if(n===total)done();
+}).catch(function(){n++;if(n===total)done();});
 });
 function done(){
-if(!cards.length){o.textContent="No data";return;}
+if(!cards.length){o.textContent="No upcoming games this week.";return;}
 cards.sort(function(a,b){return a.date-b.date;});
-var outdoor=cards.filter(function(c){return!c.dome&&(!c.ret||c.rs==="open");});
+var outdoor=cards.filter(function(c){return !c.dome&&(!c.ret||c.rs==="open");});
 var bySev=outdoor.slice().sort(function(a,b){return b.sc-a.sc;});
 var worst="";
 for(var i=0;i<Math.min(3,bySev.length);i++){
@@ -135,7 +141,7 @@ lastDay=c.dow;
 if(c.dome){
 h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor (dome)</b> – no weather impact</div>";
 }else if(c.ret&&c.rs==="closed"){
-h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b> – "+wCond(c.wc)+" expected<br><span class='roof'>Forecast: "+Math.round(c.t)+"°F, "+Math.round(c.wd)+" mph, "+c.p+"% precip</span></div>";
+h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b> – "+wCond(c.wc)+" expected<br><span class='roof'>Forecast: "+Math.round(c.t)+"°F, "+Math.round(c.wd)+" mph, "+c.p+"% precip</span></div>";
 }else if(c.ret&&c.rs==="open"){
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var cond=wCond(c.wc);
