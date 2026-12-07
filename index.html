@@ -3,121 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NFL Weather</title>
-<style>
-body{font-family:system-ui;background:#111;color:#eee;margin:16px}
-.card{background:#222;border-radius:8px;padding:12px;margin:8px 0}
-.bad{border-left:4px solid #f44}
-.warn{border-left:4px solid #fa0}
-.ok{border-left:4px solid #4a4}
-.err{color:#f44;background:#311;padding:12px;border-radius:8px}
-h1{font-size:1.2em}
-select{background:#333;color:#eee;border:1px solid #555;
-  border-radius:4px;padding:6px 12px;font-size:1em;margin-bottom:12px}
-</style>
+<title>Test</title>
+<style>body{background:#111;color:#0f0;font-size:24px}</style>
 </head>
 <body>
-<h1>🏈 Game Weather</h1>
-<select id="week" onchange="load()"></select>
-<div id="app">Loading…</div>
+<h1>IF YOU SEE THIS, HTML WORKS</h1>
 <script>
-const STADIUMS={
-"ARI":[33.5275,-112.2623],"ATL":[33.7554,-84.3915],
-"BAL":[39.2816,-76.6227],"BUF":[42.9573,-78.7428],
-"CAR":[35.2258,-80.8520],"CHI":[41.8623,-87.6167],
-"CIN":[39.0967,-84.5077],"CLE":[41.5004,-81.6845],
-"DAL":[32.7473,-96.7585],"DEN":[39.7401,-104.9921],
-"DET":[42.3390,-83.0470],"GB":[43.0692,-89.4827],
-"HOU":[29.7574,-95.3807],"IND":[39.7601,-86.1639],
-"JAX":[30.3236,-81.6556],"KC":[39.1244,-94.5184],
-"LAC":[33.7584,-118.3437],"LAR":[34.0564,-118.2380],
-"MIA":[25.9584,-80.2384],"MIN":[44.9755,-93.2582],
-"NE":[42.0872,-71.2598],"TEN":[36.1665,-86.7816],
-"NYG":[40.8095,-74.0707],"NYJ":[40.7537,-73.4252],
-"PHI":[39.9008,-75.2510],"PIT":[40.4468,-79.9955],
-"SEA":[47.5952,-122.3311],"SF":[37.7514,-122.3967],
-"TB":[27.9838,-82.4083],"LV":[36.0900,-115.1831],
-"WAS":[38.8068,-77.0693]
-};
-
-const sel=document.getElementById('week');
-for(let w=1;w<=18;w++){
-  const o=document.createElement('option');
-  o.value=w;o.textContent='Week '+w;
-  sel.appendChild(o);
-}
-const now=new Date();
-let year=now.getFullYear();
-if(now.getMonth()<7)year--;
-const seasonStart=new Date(year,8,7);
-const curWeek=Math.min(18,Math.max(1,
-  Math.ceil((now-seasonStart)/(7*86400000))));
-sel.value=curWeek;
-
-function severity(t,w,p){
-  let s=0;
-  if(t<20)s+=3;else if(t<30)s+=2;else if(t<40)s+=1;
-  if(w>25)s+=3;else if(w>15)s+=2;else if(w>10)s+=1;
-  if(p>50)s+=3;else if(p>30)s+=2;else if(p>15)s+=1;
-  return s;
-}
-
-async function load(){
-  const app=document.getElementById('app');
-  const week=sel.value;
-  try{
-    const url='https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates='+year+'&seasontype=2&week='+week;
-    app.innerHTML='Fetching games…';
-    const r=await fetch(url);
-    const d=await r.json();
-    const events=d.events||[];
-    if(!events.length){
-      app.innerHTML='<div class="err">No games found for week '+week+'. Try another week.</div>';
-      return;
-    }
-    app.innerHTML='Got '+events.length+' games. Fetching weather…';
-    let cards=[];
-    for(const ev of events){
-      const comp=ev.competitions[0];
-      const home=comp.competitors.find(c=>c.homeAway==='home');
-      const away=comp.competitors.find(c=>c.homeAway==='away');
-      const venue=comp.venue;
-      const kickoff=new Date(ev.date);
-      const coords=STADIUMS[home.team.abbrev];
-      if(!coords)continue;
-      const d1=kickoff.toISOString().slice(0,10);
-      const d2=new Date(kickoff.getTime()+86400000).toISOString().slice(0,10);
-      const wUrl='https://api.open-meteo.com/v1/forecast?latitude='+coords[0]+'&longitude='+coords[1]+'&hourly=temperature_2m,wind_speed_10m,precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date='+d1+'&end_date='+d2;
-      const wr=await fetch(wUrl);
-      const wd=await wr.json();
-      const h=wd.hourly;
-      let bestIdx=0,bestDiff=999999999;
-      for(let i=0;i<h.time.length;i++){
-        const t=new Date(h.time[i]+'Z');
-        const diff=Math.abs(t-kickoff);
-        if(diff<bestDiff){bestDiff=diff;bestIdx=i;}
-      }
-      const temp=h.temperature_2m[bestIdx];
-      const wind=h.wind_speed_10m[bestIdx];
-      const precip=h.precipitation_probability[bestIdx]||0;
-      const sev=severity(temp,wind,precip);
-      cards.push({home:home.team.displayName,
-        away:away.team.displayName,venue:venue.fullName,
-        temp,wind,precip,sev,kickoff});
-    }
-    cards.sort((a,b)=>b.sev-a.sev);
-    app.innerHTML=cards.map(c=>{
-      const cls=c.sev>=5?'bad':c.sev>=3?'warn':'ok';
-      const ko=c.kickoff.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-      return '<div class="card '+cls+'"><b>'+c.home+' vs '+c.away+'</b><br>'+
-        c.venue+' · '+ko+'<br>'+
-        '🌡 '+Math.round(c.temp)+'°F · 💨 '+Math.round(c.wind)+' mph · 🌧 '+c.precip+'%</div>';
-    }).join('');
-  }catch(e){
-    app.innerHTML='<div class="err">Error: '+e.message+'</div>';
-  }
-}
-load();
+document.write('<p style="color:#0ff">IF YOU SEE THIS, JS WORKS</p>');
 </script>
 </body>
 </html>   
