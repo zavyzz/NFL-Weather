@@ -71,9 +71,13 @@ o.textContent="Fetching week "+week+"…";
 var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates="+yr+"&seasontype=2&week="+week;
 fetch(u).then(function(r){return r.json();}).then(function(d){
 var ev=d.events||[];
-if(!ev.length){o.textContent="No games for week "+week;return;}
+if(!ev.length){
+if(week<18){sel.value=week+1;run(week+1);}
+else o.textContent="Season over.";
+return;
+}
 o.textContent="Got "+ev.length+" games. Loading weather…";
-var cards=[];var n=0;
+var allCards=[];var n=0;
 var total=ev.length;
 var today=new Date().toISOString().slice(0,10);
 var nowMs=new Date().getTime();
@@ -86,11 +90,11 @@ if(x.homeAway==="away")at=x.team;
 });
 var abbr=ht.abbreviation;
 var gameDate=new Date(e.date);
-if(gameDate.getTime()<nowMs){n++;if(n===total)done();return;}
+var isPast=gameDate.getTime()<nowMs;
 var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
 if(INDOOR[abbr]){
-cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:gameDate});
+allCards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:gameDate,past:isPast});
 n++;if(n===total)done();return;
 }
 var co=S[abbr];
@@ -116,24 +120,29 @@ if(t<20)sc+=3;else if(t<30)sc+=2;else if(t<40)sc+=1;
 if(wd>25)sc+=3;else if(wd>15)sc+=2;else if(wd>10)sc+=1;
 if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
 }
-cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,rs:rs,date:gameDate});
+allCards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,rs:rs,date:gameDate,past:isPast});
 n++;if(n===total)done();
 }).catch(function(){n++;if(n===total)done();});
 });
 function done(){
-if(!cards.length){o.textContent="No upcoming games this week.";return;}
-cards.sort(function(a,b){return a.date-b.date;});
-var outdoor=cards.filter(function(c){return !c.dome&&(!c.ret||c.rs==="open");});
-var bySev=outdoor.slice().sort(function(a,b){return b.sc-a.sc;});
+var upcoming=allCards.filter(function(c){return!c.past;};
+var worstList=allCards.filter(function(c){return!c.dome&&(!c.ret||c.rs==="open");});
+var bySev=worstList.slice().sort(function(a,b){return b.sc-a.sc;});
 var worst="";
 for(var i=0;i<Math.min(3,bySev.length);i++){
 var c=bySev[i];
-worst+=(i+1)+". "+c.h.split(" ").pop()+" "+wIcon(c.t,c.wd,c.p,c.wc)+" "+Math.round(c.t)+"° "+Math.round(c.wd)+"mph<br>";
+worst+=(i+1)+". "+c.a.split(" ").pop()+" at "+c.h.split(" ").pop()+" "+wIcon(c.t,c.wd,c.p,c.wc)+" "+Math.round(c.t)+"° "+Math.round(c.wd)+"mph<br>";
 }
 var h="<div class='worst'><b>⚠️ Worst Weather</b><br>"+(worst||"All indoor")+"</div>";
+if(!upcoming.length){
+if(week<18){sel.value=week+1;run(week+1);}
+else{h+="<div class='card'>Season over.</div>";o.innerHTML=h;}
+return;
+}
+upcoming.sort(function(a,b){return a.date-b.date;});
 var lastDay="";
-for(var i=0;i<cards.length;i++){
-var c=cards[i];
+for(var i=0;i<upcoming.length;i++){
+var c=upcoming[i];
 if(c.dow!==lastDay){
 h+="<div class='day'>"+c.dow+"</div>";
 lastDay=c.dow;
