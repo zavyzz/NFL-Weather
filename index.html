@@ -30,7 +30,7 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 .stats{font-size:16px;display:block;margin-top:4px;word-wrap:break-word}
 .prog{font-size:14px;color:#aaa;display:block;margin-top:8px;line-height:1.8}
 .prog b{color:#ccc}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.logo{width:22px;height:22px;vertical-align:middle;margin-right:4px;border-radius:50%}
 h1{font-size:22px;letter-spacing:-0.5px}
 .updated{font-size:13px;color:#8af;margin-top:4px}
 .refresh{display:inline-block;background:#223;color:#8af;border:1px solid #445;border-radius:6px;padding:6px 14px;font-size:14px;margin-left:10px;cursor:pointer;vertical-align:middle}
@@ -44,7 +44,6 @@ h1{font-size:22px;letter-spacing:-0.5px}
 <script>
 var o=document.getElementById("out");
 var S={"ARI":[33.53,-112.26],"ATL":[33.76,-84.39],"BAL":[39.28,-76.62],"BUF":[42.96,-78.74],"CAR":[35.23,-80.85],"CHI":[41.86,-87.62],"CIN":[39.10,-84.51],"CLE":[41.50,-81.68],"DAL":[32.75,-96.76],"DEN":[39.74,-104.99],"DET":[42.34,-83.05],"GB":[43.07,-89.48],"HOU":[29.76,-95.38],"IND":[39.76,-86.16],"JAX":[30.32,-81.66],"KC":[39.12,-94.52],"LAC":[33.95,-118.34],"LAR":[33.95,-118.34],"MIA":[25.96,-80.24],"MIN":[44.98,-93.26],"NE":[42.09,-71.26],"TEN":[36.17,-86.78],"NYG":[40.81,-74.07],"NYJ":[40.81,-74.07],"PHI":[39.90,-75.25],"PIT":[40.45,-79.99],"SEA":[47.60,-122.33],"SF":[37.40,-121.97],"TB":[27.98,-82.41],"LV":[36.09,-115.18],"WAS":[38.81,-77.07]};
-var TC={"ARI":"#97233F","ATL":"#A71930","BAL":"#241773","BUF":"#00338D","CAR":"#0085CA","CHI":"#C83803","CIN":"#FB4F14","CLE":"#311D00","DAL":"#041E42","DEN":"#FB4F14","DET":"#0076B6","GB":"#203731","HOU":"#03202F","IND":"#002654","JAX":"#006778","KC":"#E31837","LAC":"#0080C6","LAR":"#003594","MIA":"#008E97","MIN":"#4F2683","NE":"#002244","TEN":"#4B92DB","NYG":"#0B2265","NYJ":"#125740","PHI":"#004C54","PIT":"#FFB612","SEA":"#69BE28","SF":"#AA0000","TB":"#D50A0A","LV":"#A55194","WAS":"#5A1414"};
 var INDOOR={"NO":1,"DET":1,"LV":1,"MIN":1};
 var CANOPY={"LAC":1,"LAR":1};
 var RETRACTABLE={"ARI":1,"ATL":1,"DAL":1,"HOU":1,"IND":1};
@@ -109,6 +108,9 @@ s+="<b>Halftime:</b> "+wCond(hh.weathercode[i1])+" "+Math.round(hh.temperature_2
 s+="<b>End:</b> "+wCond(hh.weathercode[i2])+" "+Math.round(hh.temperature_2m[i2])+"°F, "+Math.round(hh.wind_speed_10m[i2])+" mph wind, "+(hh.precipitation_probability[i2]||0)+"% rain";
 return s;
 }
+function logo(abbr){
+return '<img class="logo" src="https://a.espncdn.com/i/teamlogos/nfl/50/'+abbr+'.png">';
+}
 function run(week){
 o.textContent="Fetching week "+week+"…";
 document.getElementById("ts").textContent="Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
@@ -134,12 +136,13 @@ if(x.homeAway==="home")ht=x.team;
 if(x.homeAway==="away")at=x.team;
 });
 var abbr=ht.abbreviation;
+var aAbbr=at.abbreviation;
 var gameDate=new Date(e.date);
 var isPast=gameDate.getTime()<nowMs;
 var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
 if(INDOOR[abbr]){
-cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:gameDate,past:isPast});
+cards.push({a:at.displayName,h:ht.displayName,hAbbr:abbr,aAbbr:aAbbr,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:gameDate,past:isPast});
 n++;if(n===total)done();return;
 }
 var co=S[abbr];
@@ -169,7 +172,7 @@ if(wd>25)sc+=3;else if(wd>15)sc+=2;else if(wd>10)sc+=1;
 if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
 }
 var pl=progLine(hh,gameDate);
-cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,canopy:isCanopy,rs:rs,date:gameDate,past:isPast,prog:pl});
+cards.push({a:at.displayName,h:ht.displayName,hAbbr:abbr,aAbbr:aAbbr,v:c.venue.fullName,ko:ko,dow:dow,t:t,feels:feels,wd:wd,hum:hum,p:p,rain:rain,wc:wc,sc:sc,ret:isRet,canopy:isCanopy,rs:rs,date:gameDate,past:isPast,prog:pl});
 n++;if(n===total)done();
 }).catch(function(){n++;if(n===total)done();});
 });
@@ -202,23 +205,24 @@ if(c.dow!==lastDay){
 h+="<div class='"+dayClass(c.dow)+"'>"+c.dow+"</div>";
 lastDay=c.dow;
 }
-var dot='<span class="dot" style="background:'+(TC[c.h.split(" ").pop()]||"#888")+'"></span>';
+var hLogo=logo(c.hAbbr);
+var aLogo=logo(c.aAbbr);
 if(c.dome){
-h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor</b> – no weather impact</div>";
+h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+aLogo+c.a+" at "+hLogo+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor</b> – no weather impact</div>";
 }else if(c.ret&&c.rs==="closed"){
-h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b><br><span class='cond'>"+wCond(c.wc)+" · "+Math.round(c.t)+"°F · "+Math.round(c.wd)+" mph · "+c.p+"%</span></div>";
+h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+aLogo+c.a+" at "+hLogo+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b><br><span class='cond'>"+wCond(c.wc)+" · "+Math.round(c.t)+"°F · "+Math.round(c.wd)+" mph · "+c.p+"%</span></div>";
 }else if(c.ret&&c.rs==="open"){
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span><span class='roof'>Roof likely open</span></div>";
+h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+aLogo+c.a+" at "+hLogo+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span><span class='roof'>Roof likely open</span></div>";
 }else if(c.canopy){
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card canopy "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span><span class='canopyNote'>Canopy – rain blocked, wind applies</span></div>";
+h+="<div class='card canopy "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+aLogo+c.a+" at "+hLogo+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span><span class='canopyNote'>Canopy – rain blocked, wind applies</span></div>";
 }else{
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+dot+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span></div>";
+h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+aLogo+c.a+" at "+hLogo+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='prog'>"+c.prog+"</span></div>";
 }
 }
 o.innerHTML=h;
