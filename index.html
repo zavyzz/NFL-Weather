@@ -30,17 +30,30 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 .stats{font-size:16px;display:block;margin-top:4px;word-wrap:break-word}
 .prog{font-size:14px;color:#aaa;display:block;margin-top:8px;line-height:1.8}
 .prog b{color:#ccc}
-.logo{width:22px;height:22px;vertical-align:middle;margin-right:4px;border-radius:50%}
+.logo{width:22px;height:22px;vertical-align:middle;margin-right:4px;border-radius:50%;background:rgba(255,255,255,0.15);padding:1px}
 h1{font-size:22px;letter-spacing:-0.5px}
 .updated{font-size:13px;color:#8af;margin-top:4px}
 .refresh{display:inline-block;background:#223;color:#8af;border:1px solid #445;border-radius:6px;padding:6px 14px;font-size:14px;margin-left:10px;cursor:pointer;vertical-align:middle}
 .refresh:active{background:#334}
+.topBtn{position:fixed;bottom:20px;right:20px;background:#223;color:#8af;border:1px solid #445;border-radius:50%;width:44px;height:44px;font-size:20px;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:99}
+.topBtn:active{background:#334}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes shake{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.anim-snow{display:inline-block;animation:spin 3s linear infinite}
+.anim-wind{display:inline-block;animation:drift 2s ease-in-out infinite}
+.anim-sun{display:inline-block;animation:pulse 2s ease-in-out infinite}
+.anim-storm{display:inline-block;animation:shake 0.5s ease-in-out infinite}
+.snowflake{position:fixed;top:-10px;font-size:14px;animation:fall linear infinite;z-index:50;pointer-events:none;opacity:0.7}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 </style>
 </head>
 <body>
 <h1>🏈 NFL Game Day Weather <span class="refresh" onclick="run(sel.value)">↻ Refresh</span></h1>
 <div class="updated" id="ts"></div>
 <div id="out">Starting</div>
+<div class="topBtn" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</div>
 <script>
 var o=document.getElementById("out");
 var S={"ARI":[33.53,-112.26],"ATL":[33.76,-84.39],"BAL":[39.28,-76.62],"BUF":[42.96,-78.74],"CAR":[35.23,-80.85],"CHI":[41.86,-87.62],"CIN":[39.10,-84.51],"CLE":[41.50,-81.68],"DAL":[32.75,-96.76],"DEN":[39.74,-104.99],"DET":[42.34,-83.05],"GB":[43.07,-89.48],"HOU":[29.76,-95.38],"IND":[39.76,-86.16],"JAX":[30.32,-81.66],"KC":[39.12,-94.52],"LAC":[33.95,-118.34],"LAR":[33.95,-118.34],"MIA":[25.96,-80.24],"MIN":[44.98,-93.26],"NE":[42.09,-71.26],"TEN":[36.17,-86.78],"NYG":[40.81,-74.07],"NYJ":[40.81,-74.07],"PHI":[39.90,-75.25],"PIT":[40.45,-79.99],"SEA":[47.60,-122.33],"SF":[37.40,-121.97],"TB":[27.98,-82.41],"LV":[36.09,-115.18],"WAS":[38.81,-77.07]};
@@ -64,6 +77,10 @@ sel.value=curWeek;
 sel.onchange=function(){run(parseInt(sel.value));};
 document.body.insertBefore(sel,document.getElementById("out"));
 document.getElementById("ts").textContent="Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+window.addEventListener("scroll",function(){
+var b=document.getElementById("topBtn");
+b.style.display=window.scrollY>300?"flex":"none";
+});
 function dayClass(dow){
 if(dow.indexOf("Thu")===0)return"day thu";
 if(dow.indexOf("Sun")===0)return"day sun";
@@ -71,15 +88,15 @@ if(dow.indexOf("Mon")===0)return"day mon";
 return"day";
 }
 function wIcon(t,wd,p,wc){
-if(wc===71||wc===73||wc===75||wc===77||wc===85||wc===86)return"❄️";
-if(wc===66||wc===67)return"🌧❄️";
-if(wc===56||wc===57)return"💧❄️";
-if(wc===95||wc===96||wc===99)return"⛈";
+if(wc===71||wc===73||wc===75||wc===77||wc===85||wc===86)return'<span class="anim-snow">❄️</span>';
+if(wc===66||wc===67)return'<span class="anim-snow">🌧❄️</span>';
+if(wc===56||wc===57)return'<span class="anim-snow">💧❄️</span>';
+if(wc===95||wc===96||wc===99)return'<span class="anim-storm">⛈</span>';
 if(p>=50||(wc>=61&&wc<=65)||(wc>=80&&wc<=82))return"🌧";
 if(wc===51||wc===53||wc===55)return"🌦";
-if(wd>=20)return"💨";
-if(t>85)return"🥵";
-if(t>70)return"☀️";
+if(wd>=20)return'<span class="anim-wind">💨</span>';
+if(t>85)return'<span class="anim-sun">🥵</span>';
+if(t>70)return'<span class="anim-sun">☀️</span>';
 return"⛅";
 }
 function wCond(wc){
@@ -111,8 +128,25 @@ return s;
 function logo(teamObj){
 return '<img class="logo" src="'+teamObj.logo+'">';
 }
+function startSnow(){
+for(var i=0;i<30;i++){
+var f=document.createElement("div");
+f.className="snowflake";
+f.textContent="❄";
+f.style.left=Math.random()*100+"vw";
+f.style.animationDuration=(4+Math.random()*6)+"s";
+f.style.animationDelay=Math.random()*5+"s";
+f.style.fontSize=(8+Math.random()*10)+"px";
+document.body.appendChild(f);
+}
+}
+function stopSnow(){
+var fl=document.querySelectorAll(".snowflake");
+for(var i=0;i<fl.length;i++)fl[i].remove();
+}
 function run(week){
 o.textContent="Fetching week "+week+"…";
+stopSnow();
 document.getElementById("ts").textContent="Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates="+yr+"&seasontype=2&week="+week;
 fetch(u).then(function(r){return r.json();}).then(function(d){
@@ -126,6 +160,7 @@ o.textContent="Got "+ev.length+" games. Loading weather…";
 var cards=[];var n=0;
 var total=ev.length;
 var gotWeather=0;
+var hasSnow=false;
 var today=new Date().toISOString().slice(0,10);
 var nowMs=new Date().getTime();
 ev.forEach(function(e){
@@ -161,6 +196,7 @@ var hum=hh.relative_humidity_2m[idx]||0;
 var p=hh.precipitation_probability[idx]||0;
 var rain=hh.precipitation[idx]||0;
 var wc=hh.weathercode[idx]||0;
+if(wc===71||wc===73||wc===75||wc===77||wc===85||wc===86)hasSnow=true;
 var isRet=!!RETRACTABLE[abbr];
 var isCanopy=!!CANOPY[abbr];
 var rs=isRet?roofStatus(t,wd,p):"";
@@ -182,6 +218,7 @@ else o.textContent="Season over.";
 return;
 }
 if(gotWeather===0){o.textContent="Weather data not available yet for week "+week+". Check back closer to game day.";return;}
+if(hasSnow)startSnow();
 var worstList=cards.filter(function(c){return !c.dome&&(!c.ret||c.rs==="open");});
 var bySev=worstList.slice().sort(function(a,b){return b.sc-a.sc;});
 var worst="";
