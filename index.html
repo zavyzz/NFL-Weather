@@ -19,7 +19,7 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 .icon{font-size:28px;float:right}
 .cond{color:#8cf;display:block;margin-top:6px;font-size:16px}
 .roof{color:#88f;font-size:15px;display:block;margin-top:6px}
-.stats{font-size:16px;display:block;margin-top:4px}
+.stats{font-size:16px;display:block;margin-top:4px;word-wrap:break-word}
 h1{font-size:22px}</style>
 </head>
 <body>
@@ -151,11 +151,11 @@ h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"
 }else if(c.ret&&c.rs==="open"){
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph · 💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='roof'>Roof likely open</span></div>";
+h+="<div class='card ret "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span><span class='roof'>Roof likely open</span></div>";
 }else{
 var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
 var feelsHtml=Math.abs(c.feels-c.t)>5?" (feels "+Math.round(c.feels)+"°)":"";
-h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph · 💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span></div>";
+h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p,c.wc)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><span class='stats'>🌡 "+Math.round(c.t)+"°F"+feelsHtml+" · 💨 "+Math.round(c.wd)+" mph</span><span class='stats'>💧 "+c.hum+"% · 🌧 "+c.p+"%</span><span class='cond'>"+wCond(c.wc)+"</span></div>";
 }
 }
 o.innerHTML=h;
