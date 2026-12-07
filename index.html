@@ -4,12 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Test</title>
-<style>body{background:#111;color:#0f0;font-size:24px}</style>
+<style>body{background:#111;color:#fff;font-size:18px;padding:16px}</style>
 </head>
 <body>
-<h1>IF YOU SEE THIS, HTML WORKS</h1>
+<h1>ESPN Test</h1>
+<div id="out">Starting…</div>
 <script>
-document.write('<p style="color:#0ff">IF YOU SEE THIS, JS WORKS</p>');
+var out=document.getElementById('out');
+var url='https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2026&seasontype=2&week=13';
+out.textContent='Fetching…';
+fetch(url).then(function(r){
+  out.textContent='Got response: '+r.status;
+  return r.json();
+}).then(function(d){
+  var ev=d.events||[];
+  var txt='Got '+ev.length+' games:<br>';
+  for(var i=0;i<ev.length;i++){
+    var c=ev[i].competitions[0];
+    var h='',a='';
+    for(var j=0;j<c.competitors.length;j++){
+      if(c.competitors[j].homeAway==='home')h=c.competitors[j].team.displayName;
+      if(c.competitors[j].homeAway==='away')a=c.competitors[j].team.displayName;
+    }
+    txt+=h+' vs '+a+'<br>';
+  }
+  out.innerHTML=txt;
+}).catch(function(e){
+  out.textContent='ERROR: '+e.message;
+});
 </script>
 </body>
 </html>   
