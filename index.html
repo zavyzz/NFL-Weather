@@ -53,8 +53,8 @@ n++;if(n===ev.length)done();
 }).catch(function(){n++;if(n===ev.length)done();});
 });
 function done(){
-o.innerHTML="Step 5: done<br>"+h;
-}
+o.innerHTML="Step 5: done. "+n+" processed, html: "+h.length+" chars<br>"+h;
+}   
 }).catch(function(e){
 o.textContent="ERROR: "+e.message;
 });
