@@ -1,0 +1,12 @@
+{
+  "name": "NFL Weather",
+  "short_name": "NFL Weather",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#111",
+  "theme_color": "#111",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192"},
+    {"src":"icon-512.png","sizes":"512x512"}
+  ]
+}   
