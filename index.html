@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NFL Weather</title>
-<link rel="manifest" href="./manifest.json">
 <style>
 body{font-family:system-ui;background:#111;color:#eee;margin:16px}
 .card{background:#222;border-radius:8px;padding:12px;margin:8px 0}
@@ -34,12 +33,11 @@ const STADIUMS={
 "LAC":[33.7584,-118.3437],"LAR":[34.0564,-118.2380],
 "MIA":[25.9584,-80.2384],"MIN":[44.9755,-93.2582],
 "NE":[42.0872,-71.2598],"TEN":[36.1665,-86.7816],
-"NYG":[40.8095,-74.0707],
-"NYJ":[25.9584,-80.2384],
+"NYG":[40.8095,-74.0707],"NYJ":[40.7537,-73.4252],
 "PHI":[39.9008,-75.2510],"PIT":[40.4468,-79.9955],
 "SEA":[47.5952,-122.3311],"SF":[37.7514,-122.3967],
-"TB":[27.9838,-82.4083],
-"LV":[36.0900,-115.1831],"WAS":[38.8068,-77.0693]
+"TB":[27.9838,-82.4083],"LV":[36.0900,-115.1831],
+"WAS":[38.8068,-77.0693]
 };
 
 const sel=document.getElementById('week');
@@ -50,7 +48,7 @@ for(let w=1;w<=18;w++){
 }
 const now=new Date();
 let year=now.getFullYear();
-if(now.getMonth()<2)year--;
+if(now.getMonth()<7)year--;
 const seasonStart=new Date(year,8,7);
 const curWeek=Math.min(18,Math.max(1,
   Math.ceil((now-seasonStart)/(7*86400000))));
@@ -69,12 +67,14 @@ async function load(){
   const week=sel.value;
   try{
     const url='https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates='+year+'&seasontype=2&week='+week;
-    app.innerHTML='Fetching ESPN data…';
+    app.innerHTML='Fetching games…';
     const r=await fetch(url);
-    if(!r.ok){app.innerHTML='<div class="err">ESPN API returned '+r.status+'</div>';return;}
     const d=await r.json();
     const events=d.events||[];
-    if(events.length===0){app.innerHTML='<div class="err">ESPN returned 0 events for week '+week+'</div>';return;}
+    if(!events.length){
+      app.innerHTML='<div class="err">No games found for week '+week+'. Try another week.</div>';
+      return;
+    }
     app.innerHTML='Got '+events.length+' games. Fetching weather…';
     let cards=[];
     for(const ev of events){
@@ -110,16 +110,14 @@ async function load(){
       const cls=c.sev>=5?'bad':c.sev>=3?'warn':'ok';
       const ko=c.kickoff.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
       return '<div class="card '+cls+'"><b>'+c.home+' vs '+c.away+'</b><br>'+
-      c.venue+' · '+ko+'<br>'+
-      '🌡 '+Math.round(c.temp)+'°F · 💨 '+Math.round(c.wind)+' mph · 🌧 '+c.precip+'%</div>';
+        c.venue+' · '+ko+'<br>'+
+        '🌡 '+Math.round(c.temp)+'°F · 💨 '+Math.round(c.wind)+' mph · 🌧 '+c.precip+'%</div>';
     }).join('');
   }catch(e){
     app.innerHTML='<div class="err">Error: '+e.message+'</div>';
   }
 }
 load();
-if('serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js');
 </script>
 </body>
 </html>   
