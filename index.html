@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NFL Weather</title>
 <link rel="manifest" href="./manifest.json">
-<style>body{background:#111;color:#fff;font-size:16px;padding:16px}
+<style>body{font-family:system-ui;background:#111;color:#fff;font-size:16px;padding:16px}
 .card{background:#222;border-radius:8px;padding:12px;margin:8px 0}
 .bad{border-left:4px solid #f44}
 .warn{border-left:4px solid #fa0}
 .ok{border-left:4px solid #4a4}
-select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;padding:8px 16px;font-size:18px;margin:12px 0}</style>
+select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;padding:8px 16px;font-size:18px;margin:12px 0}
+.day{color:#888;font-size:14px;margin:16px 0 4px;text-transform:uppercase;letter-spacing:1px}
+.worst{background:#1a1a2e;border:1px solid #333;border-radius:8px;padding:12px;margin:12px 0}
+.worst b{color:#f44}
+.icon{font-size:24px;float:right}</style>
 </head>
 <body>
 <h1>Game Weather</h1>
@@ -23,6 +27,15 @@ for(var w=1;w<=18;w++){var o2=document.createElement("option");o2.value=w;o2.tex
 sel.value=14;
 sel.onchange=function(){run(parseInt(sel.value));};
 document.body.insertBefore(sel,document.getElementById("out"));
+function wIcon(t,wd,p){
+if(t<32)return"❄️";
+if(p>=50)return"🌧";
+if(wd>=20)return"💨";
+if(p>=25)return"🌦";
+if(t>85)return"🥵";
+if(t>70)return"☀️";
+return"⛅";
+}
 function run(week){
 o.textContent="Fetching week "+week+"…";
 var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2026&seasontype=2&week="+week;
@@ -30,7 +43,7 @@ fetch(u).then(function(r){return r.json();}).then(function(d){
 var ev=d.events||[];
 if(!ev.length){o.textContent="No games for week "+week;return;}
 o.textContent="Got "+ev.length+" games. Loading weather…";
-var h="";var n=0;
+var cards=[];var n=0;
 var today=new Date().toISOString().slice(0,10);
 ev.forEach(function(e){
 var c=e.competitions[0];
@@ -54,15 +67,33 @@ var sc=0;
 if(t<20)sc+=3;else if(t<30)sc+=2;else if(t<40)sc+=1;
 if(wd>25)sc+=3;else if(wd>15)sc+=2;else if(wd>10)sc+=1;
 if(p>50)sc+=3;else if(p>30)sc+=2;else if(p>15)sc+=1;
-var cl=sc>=5?"bad":sc>=3?"warn":"ok";
 var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
-var dow=new Date(e.date).toLocaleDateString([],{weekday:"short"});
-h+="<div class='card "+cl+"'><b>"+at.displayName+" at "+ht.displayName+"</b><br>"+c.venue.fullName+" · "+dow+" "+ko+"<br>"+Math.round(t)+"°F · "+Math.round(wd)+" mph wind · "+p+"% rain</div>";
+var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
+cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,t:t,wd:wd,p:p,sc:sc});
 n++;if(n===ev.length)done();
 }).catch(function(){n++;if(n===ev.length)done();});
 });
 function done(){
-o.innerHTML=h||"No data loaded";
+if(!cards.length){o.textContent="No data";return;}
+cards.sort(function(a,b){return b.sc-a.sc;});
+var worst="";
+for(var i=0;i<Math.min(3,cards.length);i++){
+var c=cards[i];
+worst+=(i+1)+". "+c.a.split(" ").pop()+" at "+c.h.split(" ").pop()+" "+wIcon(c.t,c.wd,c.p)+" "+Math.round(c.t)+"° "+Math.round(c.wd)+"mph<br>";
+}
+var h="<div class='worst'><b>⚠️ Worst Weather</b><br>"+worst+"</div>";
+var lastDay="";
+for(var i=0;i<cards.length;i++){
+var c=cards[i];
+if(c.dow!==lastDay){
+if(lastDay)h+="</div>";
+h+="<div class='day'>"+c.dow+"</div>";
+lastDay=c.dow;
+}
+var cl=c.sc>=5?"bad":c.sc>=3?"warn":"ok";
+h+="<div class='card "+cl+"'><span class='icon'>"+wIcon(c.t,c.wd,c.p)+"</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br>🌡 "+Math.round(c.t)+"°F · 💨 "+Math.round(c.wd)+" mph · 🌧 "+c.p+"%</div>";
+}
+o.innerHTML=h;
 }
 }).catch(function(e){
 o.textContent="ERROR: "+e.message;
