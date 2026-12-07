@@ -38,7 +38,9 @@ return"⛅";
 }
 function run(week){
 o.textContent="Fetching week "+week+"…";
-var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2026&seasontype=2&week="+week;
+var yr=new Date().getFullYear();
+if(new Date().getMonth()<7)yr--;
+var u="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates="+yr+"&seasontype=2&week="+week;
 fetch(u).then(function(r){return r.json();}).then(function(d){
 var ev=d.events||[];
 if(!ev.length){o.textContent="No games for week "+week;return;}
