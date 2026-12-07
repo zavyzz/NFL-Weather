@@ -20,7 +20,8 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 .cond{color:#8cf;display:block;margin-top:6px;font-size:16px}
 .roof{color:#88f;font-size:15px;display:block;margin-top:6px}
 .stats{font-size:16px;display:block;margin-top:4px;word-wrap:break-word}
-.prog{font-size:14px;color:#aaa;display:block;margin-top:6px}
+.prog{font-size:14px;color:#aaa;display:block;margin-top:8px;line-height:1.8}
+.prog b{color:#ccc}
 h1{font-size:22px}</style>
 </head>
 <body>
@@ -80,19 +81,9 @@ function progLine(hh,kickoff){
 var i0=getHourIdx(hh,kickoff);
 var i1=getHourIdx(hh,new Date(kickoff.getTime()+2*3600000));
 var i2=getHourIdx(hh,new Date(kickoff.getTime()+3*3600000));
-var t0=hh.temperature_2m[i0]||0;
-var t1=hh.temperature_2m[i1]||0;
-var t2=hh.temperature_2m[i2]||0;
-var w0=hh.wind_speed_10m[i0]||0;
-var w1=hh.wind_speed_10m[i1]||0;
-var w2=hh.wind_speed_10m[i2]||0;
-var p0=hh.precipitation_probability[i0]||0;
-var p1=hh.precipitation_probability[i1]||0;
-var p2=hh.precipitation_probability[i2]||0;
-var s="";
-s+="KO "+Math.round(t0)+"° "+Math.round(w0)+"mph "+p0+"%";
-s+=" → HT "+Math.round(t1)+"° "+Math.round(w1)+"mph "+p1+"%";
-s+=" → End "+Math.round(t2)+"° "+Math.round(w2)+"mph "+p2+"%";
+var s="<b>Kickoff:</b> "+wCond(hh.weathercode[i0])+" "+Math.round(hh.temperature_2m[i0])+"°F, "+Math.round(hh.wind_speed_10m[i0])+" mph wind, "+(hh.precipitation_probability[i0]||0)+"% rain<br>";
+s+="<b>Halftime:</b> "+wCond(hh.weathercode[i1])+" "+Math.round(hh.temperature_2m[i1])+"°F, "+Math.round(hh.wind_speed_10m[i1])+" mph wind, "+(hh.precipitation_probability[i1]||0)+"% rain<br>";
+s+="<b>End:</b> "+wCond(hh.weathercode[i2])+" "+Math.round(hh.temperature_2m[i2])+"°F, "+Math.round(hh.wind_speed_10m[i2])+" mph wind, "+(hh.precipitation_probability[i2]||0)+"% rain";
 return s;
 }
 function run(week){
