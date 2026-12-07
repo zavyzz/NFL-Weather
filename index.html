@@ -26,8 +26,8 @@ select{background:#333;color:#fff;border:1px solid #555;border-radius:4px;paddin
 <script>
 var o=document.getElementById("out");
 var S={"ARI":[33.53,-112.26],"ATL":[33.76,-84.39],"BAL":[39.28,-76.62],"BUF":[42.96,-78.74],"CAR":[35.23,-80.85],"CHI":[41.86,-87.62],"CIN":[39.10,-84.51],"CLE":[41.50,-81.68],"DAL":[32.75,-96.76],"DEN":[39.74,-104.99],"DET":[42.34,-83.05],"GB":[43.07,-89.48],"HOU":[29.76,-95.38],"IND":[39.76,-86.16],"JAX":[30.32,-81.66],"KC":[39.12,-94.52],"LAC":[33.76,-118.34],"LAR":[34.06,-118.24],"MIA":[25.96,-80.24],"MIN":[44.98,-93.26],"NE":[42.09,-71.26],"TEN":[36.17,-86.78],"NYG":[40.81,-74.07],"NYJ":[40.75,-73.43],"PHI":[39.90,-75.25],"PIT":[40.45,-79.99],"SEA":[47.60,-122.33],"SF":[37.75,-122.40],"TB":[27.98,-82.41],"LV":[36.09,-115.18],"WAS":[38.81,-77.07]};
-var DOMES={"NO":1,"DET":1,"DAL":1,"MIN":1,"LV":1,"LAC":1,"LAR":1};
-var RETRACTABLE={"ARI":1,"ATL":1,"HOU":1,"IND":1,"SEA":1,"TB":1};
+var INDOOR={"NO":1,"DET":1,"LV":1,"LAC":1,"LAR":1,"MIN":1};
+var RETRACTABLE={"ARI":1,"ATL":1,"DAL":1,"HOU":1,"IND":1};
 var sel=document.createElement("select");
 for(var w=1;w<=18;w++){var o2=document.createElement("option");o2.value=w;o2.textContent="Week "+w;sel.appendChild(o2);}
 var yr=new Date().getFullYear();
@@ -84,15 +84,13 @@ if(x.homeAway==="away")at=x.team;
 });
 var abbr=ht.abbreviation;
 var gameDate=new Date(e.date);
-if(DOMES[abbr]){
 if(gameDate.getTime()<nowMs){n++;if(n===total)done();return;}
 var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
+if(INDOOR[abbr]){
 cards.push({a:at.displayName,h:ht.displayName,v:c.venue.fullName,ko:ko,dow:dow,dome:1,date:gameDate});
 n++;if(n===total)done();return;
 }
-var ko=new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
-var dow=new Date(e.date).toLocaleDateString([],{weekday:"long"});
 var co=S[abbr];
 if(!co){n++;if(n===total)done();return;}
 var ds=new Date(e.date).toISOString().slice(0,10);
@@ -139,7 +137,7 @@ h+="<div class='day'>"+c.dow+"</div>";
 lastDay=c.dow;
 }
 if(c.dome){
-h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor (dome)</b> – no weather impact</div>";
+h+="<div class='card dome'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Indoor</b> – no weather impact</div>";
 }else if(c.ret&&c.rs==="closed"){
 h+="<div class='card ret'><span class='icon'>🏟️</span><b>"+c.a+" at "+c.h+"</b><br>"+c.v+" · "+c.ko+"<br><b>Roof likely closed</b> – "+wCond(c.wc)+" expected<br><span class='roof'>Forecast: "+Math.round(c.t)+"°F, "+Math.round(c.wd)+" mph, "+c.p+"% precip</span></div>";
 }else if(c.ret&&c.rs==="open"){
