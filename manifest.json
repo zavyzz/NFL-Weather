@@ -1,12 +1,17 @@
 {
-  "name": "NFL Weather",
+  "name": "NFL Game Day Weather",
   "short_name": "NFL Weather",
+  "description": "Game day weather for NFL matchups",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#111",
-  "theme_color": "#111",
+  "background_color": "#0a0e1a",
+  "theme_color": "#0a0e1a",
   "icons": [
-    {"src":"icon-192.png","sizes":"192x192"},
-    {"src":"icon-512.png","sizes":"512x512"}
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }   
