@@ -95,6 +95,7 @@ if(!ev.length){o.textContent="No games for week "+week;return;}
 o.textContent="Got "+ev.length+" games. Loading weather…";
 var cards=[];var n=0;
 var total=ev.length;
+var gotWeather=0;
 var today=new Date().toISOString().slice(0,10);
 var nowMs=new Date().getTime();
 ev.forEach(function(e){
@@ -121,6 +122,7 @@ var wu="https://api.open-meteo.com"+api+"?latitude="+co[0]+"&longitude="+co[1]+"
 fetch(wu).then(function(r){return r.json();}).then(function(w){
 var hh=w.hourly;
 if(!hh){n++;if(n===total)done();return;}
+gotWeather++;
 var idx=getHourIdx(hh,gameDate);
 var t=hh.temperature_2m[idx]||0;
 var feels=hh.apparent_temperature[idx]||0;
@@ -144,6 +146,7 @@ n++;if(n===total)done();
 });
 function done(){
 if(!cards.length){o.textContent="No games this week.";return;}
+if(gotWeather===0){o.textContent="Weather data not available yet for week "+week+". Check back closer to game day.";return;}
 var worstList=cards.filter(function(c){return !c.dome&&(!c.ret||c.rs==="open");});
 var bySev=worstList.slice().sort(function(a,b){return b.sc-a.sc;});
 var worst="";
